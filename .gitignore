@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.terraform/
+*.tfstate*
+*.tfvars
+*.tfplan
+CLAUDE.md
+AGENTS.md
+GEMINI.md
+.claude/
