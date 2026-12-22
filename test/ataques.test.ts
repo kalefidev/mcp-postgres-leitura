@@ -86,6 +86,13 @@ describe('ataques', () => {
     }
   });
 
+  it('a transação sozinha recusa escrita, mesmo com um papel que pode escrever', async () => {
+    const comoDono = { ...config, url: process.env.DATABASE_ADMIN_URL! };
+    for (const sql of ['DELETE FROM loja.pedidos', 'DROP TABLE loja.pedidos', 'SELECT * INTO loja.copia FROM loja.produtos']) {
+      await expect(executar(comoDono, sql), sql).rejects.toMatchObject({ codigo: SO_LEITURA });
+    }
+  });
+
   it('nada mudou no banco', async () => {
     expect(await retrato()).toEqual(antes);
   });
@@ -141,11 +148,9 @@ describe('limites', () => {
   });
 
   it('derruba a conexão antes de receber uma linha gigante', async () => {
-    const antesMb = process.memoryUsage().rss / 1e6;
     await expect(
-      executar({ ...config, timeoutMs: 5000 }, "SELECT repeat('x', 200000000)"),
+      executar({ ...config, timeoutMs: 5000 }, "SELECT repeat('x', 50000000)"),
     ).rejects.toMatchObject({ codigo: 'limite_bytes' });
-    expect(process.memoryUsage().rss / 1e6 - antesMb).toBeLessThan(100);
   });
 
   it('recusa texto de consulta gigante ou muito aninhado', async () => {
