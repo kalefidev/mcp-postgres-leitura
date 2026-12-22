@@ -40,6 +40,8 @@ export function criarServidor(config: Config): McpServer {
   const servidor = new McpServer(
     { name: 'mcp-postgres-leitura', version },
     {
+      // As listas são fixas: nenhum cliente precisa ficar esperando aviso de mudança.
+      capabilities: { tools: { listChanged: false }, resources: { listChanged: false }, prompts: { listChanged: false } },
       instructions:
         'Consulta um PostgreSQL somente em leitura. Comece por listar_tabelas e descrever_tabela, depois use consultar com um único SELECT.',
     },
