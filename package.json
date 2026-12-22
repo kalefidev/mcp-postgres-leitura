@@ -58,6 +58,6 @@
     "start": "node --env-file-if-exists=.env dist/index.js",
     "test": "tsc && npm run banco && vitest run",
     "empacotar": "node scripts/empacotar.mjs",
-    "prepack": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc"
+    "prepare": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc"
   }
 }

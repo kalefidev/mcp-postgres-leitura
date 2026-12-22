@@ -1,0 +1,24 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.kalefidev/mcp-postgres-leitura",
+  "description": "Servidor MCP para consultar PostgreSQL somente em leitura",
+  "repository": { "url": "https://github.com/kalefidev/mcp-postgres-leitura", "source": "github" },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "mcp-postgres-leitura",
+      "version": "0.1.0",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        {
+          "name": "DATABASE_URL",
+          "description": "Conexão PostgreSQL de um papel que só tem SELECT",
+          "isRequired": true,
+          "isSecret": true,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}
