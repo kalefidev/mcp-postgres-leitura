@@ -16,10 +16,12 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@aws-sdk/client-ssm": "^3.1195.0",
     "@modelcontextprotocol/client": "^2.6.0",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/pg-cursor": "^2.7.2",
+    "esbuild": "^0.28.2",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
@@ -33,6 +35,7 @@
     "banco": "node --env-file-if-exists=.env scripts/banco.mjs",
     "build": "tsc",
     "start": "node --env-file-if-exists=.env dist/index.js",
-    "test": "tsc && npm run banco && vitest run"
+    "test": "tsc && npm run banco && vitest run",
+    "empacotar": "node scripts/empacotar.mjs"
   }
 }
