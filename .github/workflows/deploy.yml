@@ -1,0 +1,33 @@
+name: Deploy
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'scripts/**', 'package*.json', '.github/workflows/deploy.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write # troca o token do GitHub por credencial temporária da AWS
+concurrency: deploy
+jobs:
+  lambda:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run empacotar
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-2
+          mask-aws-account-id: true
+      - run: bash scripts/publicar.sh
+        env:
+          MCP_URL: ${{ vars.MCP_URL }}
