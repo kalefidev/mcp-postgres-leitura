@@ -2,17 +2,18 @@ import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/cli
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { lerConfig } from '../src/banco.js';
 import { criarHttp } from '../src/http.js';
+import { chaves, emissor, emitir, url } from './tokens.js';
 
-const url = new URL('https://mcp.exemplo.invalid/mcp');
 const config = lerConfig(process.env);
-const http = criarHttp(config, { url });
+const http = criarHttp(config, { url, emissor, chaves });
+const authorization = `Bearer ${await emitir()}`;
 
 // Um POST cru, para o que um cliente correto não faria.
 const post = (headers: Record<string, string> = {}, corpo: unknown = LISTAR, destino: URL | string = url) =>
   http(
     new Request(destino, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...headers },
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', authorization, ...headers },
       body: typeof corpo === 'string' ? corpo : JSON.stringify(corpo),
     }),
   );
@@ -34,7 +35,7 @@ describe.each([
       respostas.push(resposta);
       return resposta;
     };
-    await cliente.connect(new StreamableHTTPClientTransport(url, { fetch: buscar }));
+    await cliente.connect(new StreamableHTTPClientTransport(url, { fetch: buscar, requestInit: { headers: { authorization } } }));
   });
   afterAll(() => cliente.close());
 
@@ -69,7 +70,7 @@ describe('transporte HTTP', () => {
   });
 
   it('só atende POST no caminho do MCP', async () => {
-    for (const method of ['GET', 'DELETE']) expect((await http(new Request(url, { method }))).status).toBe(405);
+    for (const method of ['GET', 'DELETE']) expect((await http(new Request(url, { method, headers: { authorization } }))).status).toBe(405);
     expect((await post({}, LISTAR, new URL('/outro', url))).status).toBe(404);
   });
 
@@ -101,8 +102,8 @@ describe('transporte HTTP', () => {
   });
 
   it('não atende com um papel que escreve, e não explica por quê a quem chama', async () => {
-    const comDono = criarHttp({ ...config, url: process.env.DATABASE_ADMIN_URL! }, { url });
-    const r = await comDono(new Request(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(LISTAR) }));
+    const comDono = criarHttp({ ...config, url: process.env.DATABASE_ADMIN_URL! }, { url, emissor, chaves });
+    const r = await comDono(new Request(url, { method: 'POST', headers: { 'content-type': 'application/json', authorization }, body: JSON.stringify(LISTAR) }));
     expect(r.status).toBe(503);
     expect(await r.text()).not.toMatch(/papel|DATABASE_URL|SELECT/);
   });

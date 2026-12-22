@@ -1,17 +1,15 @@
 import { createMcpHandler, originValidationResponse } from '@modelcontextprotocol/server';
+import { criarAutorizacao, type OpcoesDeAutorizacao } from './autorizacao.js';
 import type { Config } from './banco.js';
 import { traduzirErro } from './erros.js';
 import { exigirPapelDeLeitura } from './esquema.js';
 import { criarServidor } from './servidor.js';
 
-export interface OpcoesHttp {
-  /** Endereço público do servidor, por exemplo https://exemplo.com/mcp. */
-  url: URL;
-}
-
-/** Atende o MCP por Streamable HTTP sem sessão: cada POST cria e descarta um servidor. */
-export function criarHttp(config: Config, { url }: OpcoesHttp): (request: Request) => Promise<Response> {
-  const mcp = createMcpHandler(() => criarServidor(config), {
+/** Atende o MCP por Streamable HTTP sem sessão: cada POST traz o seu token, cria e descarta um servidor. */
+export function criarHttp(config: Config, opcoes: OpcoesDeAutorizacao): (request: Request) => Promise<Response> {
+  const { url } = opcoes;
+  const { caminhoDosMetadados, metadados, exigirToken } = criarAutorizacao(opcoes);
+  const mcp = createMcpHandler(({ authInfo }) => criarServidor(config, authInfo?.extra?.quem as string | undefined), {
     maxRequestBodySize: 64_000,
     maxSubscriptions: 0, // um fluxo aberto prenderia a execução até o tempo limite
   });
@@ -28,7 +26,13 @@ export function criarHttp(config: Config, { url }: OpcoesHttp): (request: Reques
     // Cliente que não é navegador não manda Origin; página de outro site é recusada.
     const recusada = originValidationResponse(request, [url.hostname]);
     if (recusada) return recusada;
-    if (new URL(request.url).pathname !== url.pathname) return Response.json({ error: 'not_found' }, { status: 404 });
+    const { pathname } = new URL(request.url);
+    if (pathname === caminhoDosMetadados) return Response.json(metadados);
+    if (pathname !== url.pathname) return Response.json({ error: 'not_found' }, { status: 404 });
+
+    const authInfo = await exigirToken(request);
+    if (authInfo instanceof Response) return authInfo;
+    request.headers.delete('authorization');
 
     try {
       await conferirPapel();
@@ -36,6 +40,6 @@ export function criarHttp(config: Config, { url }: OpcoesHttp): (request: Reques
       console.error(JSON.stringify({ quando: new Date().toISOString(), acao: 'iniciar', ok: false, codigo: traduzirErro(erro).codigo }));
       return Response.json({ error: 'temporarily_unavailable' }, { status: 503 });
     }
-    return mcp.fetch(request);
+    return mcp.fetch(request, { authInfo });
   };
 }

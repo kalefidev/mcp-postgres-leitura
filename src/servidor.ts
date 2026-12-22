@@ -18,7 +18,7 @@ interface Registro {
 }
 
 /** Executa a ação e escreve uma linha de auditoria no stderr (o stdout é do protocolo). */
-async function auditar<T>(acao: string, trabalho: (registro: Registro) => Promise<T>): Promise<T> {
+async function auditar<T>(acao: string, quem: string | undefined, trabalho: (registro: Registro) => Promise<T>): Promise<T> {
   const inicio = performance.now();
   const registro: Registro = {};
   let codigo: string | undefined;
@@ -32,11 +32,12 @@ async function auditar<T>(acao: string, trabalho: (registro: Registro) => Promis
     throw traduzido;
   } finally {
     const ms = Math.round(performance.now() - inicio);
-    console.error(JSON.stringify({ quando: new Date().toISOString(), acao, ok: !codigo, codigo, ms, ...registro }));
+    console.error(JSON.stringify({ quando: new Date().toISOString(), acao, quem, ok: !codigo, codigo, ms, ...registro }));
   }
 }
 
-export function criarServidor(config: Config): McpServer {
+/** `quem` identifica na auditoria o usuário do acesso remoto; por stdio não há login. */
+export function criarServidor(config: Config, quem?: string): McpServer {
   const servidor = new McpServer(
     { name: 'mcp-postgres-leitura', version },
     {
@@ -51,7 +52,7 @@ export function criarServidor(config: Config): McpServer {
 
   // O SDK transforma o ErroDeConsulta lançado em resultado com isError e a mensagem dele.
   const responder = async (acao: string, trabalho: (registro: Registro) => Promise<unknown>) => ({
-    content: [{ type: 'text' as const, text: JSON.stringify(await auditar(acao, trabalho)) }],
+    content: [{ type: 'text' as const, text: JSON.stringify(await auditar(acao, quem, trabalho)) }],
   });
 
   servidor.registerTool(
@@ -118,7 +119,7 @@ export function criarServidor(config: Config): McpServer {
         {
           uri: uri.href,
           mimeType: 'application/json',
-          text: JSON.stringify(await auditar('esquema', () => lerEsquema(config, { detalhes: true }))),
+          text: JSON.stringify(await auditar('esquema', quem, () => lerEsquema(config, { detalhes: true }))),
         },
       ],
     }),
