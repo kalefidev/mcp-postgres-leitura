@@ -19,7 +19,7 @@ Precisa de Node 22.12+ e de um PostgreSQL com um papel só de leitura (veja [`sq
   "mcpServers": {
     "postgres": {
       "command": "npx",
-      "args": ["-y", "github:kalefidev/mcp-postgres-leitura"],
+      "args": ["-y", "https://github.com/kalefidev/mcp-postgres-leitura/releases/download/v0.1.0/mcp-postgres-leitura-0.1.0.tgz"],
       "env": { "DATABASE_URL": "postgresql://papel_de_leitura:SENHA@host:5432/banco" }
     }
   }
@@ -132,7 +132,7 @@ O CI roda os mesmos testes com PostgreSQL 18. O servidor remoto é criado com Te
 
 - Testado com o MCP Inspector, o cliente do SDK e, no acesso remoto, o Claude Code. Login pelo claude.ai e por uma pessoa no navegador não foram testados.
 - O limite de 2 requisições por segundo não foi testado sob carga.
-- O pacote ainda não está no registro do npm; por isso a instalação usa o endereço do GitHub.
+- O pacote ainda não está no registro do npm; por isso a instalação usa o `.tgz` do [release](https://github.com/kalefidev/mcp-postgres-leitura/releases) no GitHub.
 - A seguir: publicar no npm com procedência e no registro de servidores MCP.
 
 ## Licença
