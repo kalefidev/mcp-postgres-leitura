@@ -1,0 +1,37 @@
+{
+  "name": "mcp-postgres-leitura",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Servidor MCP para consultar PostgreSQL somente em leitura",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "libpg-query": "^18.3.0",
+    "pg": "^8.23.1",
+    "pg-cursor": "^2.22.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/pg-cursor": "^2.7.2",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "bin": {
+    "mcp-postgres-leitura": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "banco": "node --env-file-if-exists=.env scripts/banco.mjs",
+    "build": "tsc",
+    "start": "node --env-file-if-exists=.env dist/index.js",
+    "test": "tsc && npm run banco && vitest run"
+  }
+}
