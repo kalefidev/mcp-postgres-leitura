@@ -1,0 +1,48 @@
+name: Publicar no npm
+# Só roda à mão. Na primeira versão usa o segredo NPM_TOKEN; com o trusted publishing
+# configurado no npm, o segredo pode ser apagado.
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  npm:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write # assina a procedência e identifica o workflow para o npm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+  registro:
+    needs: npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # login no registro de servidores MCP
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Baixar o mcp-publisher e conferir o hash
+        run: |
+          curl -sSfLO https://github.com/modelcontextprotocol/registry/releases/download/v1.8.41/mcp-publisher_linux_amd64.tar.gz
+          echo '19c312e8ca959461cdcd66dd64439a0cbfba0ba0ad546faf9ab2b69d66955821  mcp-publisher_linux_amd64.tar.gz' | sha256sum -c
+          tar xzf mcp-publisher_linux_amd64.tar.gz mcp-publisher
+      - name: Esperar a versão aparecer no npm
+        run: |
+          versao=$(jq -r .version server.json)
+          for _ in $(seq 30); do npm view "mcp-postgres-leitura@$versao" version && break; sleep 10; done
+      - run: ./mcp-publisher login github-oidc
+      - run: ./mcp-publisher publish

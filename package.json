@@ -1,15 +1,31 @@
 {
   "name": "mcp-postgres-leitura",
   "version": "0.1.0",
-  "private": true,
   "description": "Servidor MCP para consultar PostgreSQL somente em leitura",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "postgresql",
+    "security",
+    "oauth",
+    "aws",
+    "typescript"
+  ],
+  "license": "MIT",
+  "author": "Kaique Calefi",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kalefidev/mcp-postgres-leitura.git"
+  },
+  "homepage": "https://github.com/kalefidev/mcp-postgres-leitura#readme",
+  "bugs": "https://github.com/kalefidev/mcp-postgres-leitura/issues",
+  "mcpName": "io.github.kalefidev/mcp-postgres-leitura",
   "type": "module",
   "engines": {
     "node": ">=22.12"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.6.0",
-    "jose": "^6.3.1",
     "libpg-query": "^18.3.0",
     "pg": "^8.23.1",
     "pg-cursor": "^2.22.1",
@@ -22,6 +38,7 @@
     "@types/pg": "^8.23.1",
     "@types/pg-cursor": "^2.7.2",
     "esbuild": "^0.28.2",
+    "jose": "^6.3.1",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
@@ -29,13 +46,18 @@
     "mcp-postgres-leitura": "dist/index.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "!dist/lambda.js",
+    "!dist/http.js",
+    "!dist/autorizacao.js",
+    "sql"
   ],
   "scripts": {
     "banco": "node --env-file-if-exists=.env scripts/banco.mjs",
     "build": "tsc",
     "start": "node --env-file-if-exists=.env dist/index.js",
     "test": "tsc && npm run banco && vitest run",
-    "empacotar": "node scripts/empacotar.mjs"
+    "empacotar": "node scripts/empacotar.mjs",
+    "prepare": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc"
   }
 }
