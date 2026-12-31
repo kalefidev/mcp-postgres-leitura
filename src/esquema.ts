@@ -1,3 +1,4 @@
+import { listarAtalhos } from './atalhos.js';
 import { type Config, executar } from './banco.js';
 import { ErroDeConsulta } from './erros.js';
 
@@ -77,10 +78,19 @@ SELECT EXISTS (
   )
 )`;
 
-/** O papel do banco é a barreira principal: com um que escreve, o servidor nem inicia. */
+/** O papel do banco é a barreira principal: com um que escreve, ou que tem como contornar os GRANTs, o servidor nem inicia. */
 export async function exigirPapelDeLeitura(config: Config): Promise<void> {
   const { linhas } = await executar(config, SQL_PAPEL);
   if (linhas[0]?.[0] !== false) {
     throw new ErroDeConsulta('papel', 'O usuário de DATABASE_URL pode mais do que ler. Use um papel só com SELECT (exemplo em sql/papel.sql).');
+  }
+  const atalhos = await listarAtalhos(config);
+  if (atalhos.length > 0) {
+    const lista = atalhos.slice(0, 10).map(({ objeto, motivo }) => `${objeto} (${motivo})`);
+    if (atalhos.length > 10) lista.push(`mais ${atalhos.length - 10}`);
+    throw new ErroDeConsulta(
+      'atalho',
+      `O papel alcança mais do que foi liberado por meio de: ${lista.join('; ')}. Revogue o acesso ou, se for de propósito, ponha os nomes em MCP_PG_ACEITAR, separados por ";".`,
+    );
   }
 }

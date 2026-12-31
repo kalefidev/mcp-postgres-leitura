@@ -37,7 +37,8 @@ export function criarHttp(config: Config, opcoes: OpcoesDeAutorizacao): (request
     try {
       await conferirPapel();
     } catch (erro) {
-      console.error(JSON.stringify({ quando: new Date().toISOString(), acao: 'iniciar', ok: false, codigo: traduzirErro(erro).codigo }));
+      const { codigo, message } = traduzirErro(erro); // o motivo fica no log; quem chama só vê o 503
+      console.error(JSON.stringify({ quando: new Date().toISOString(), acao: 'iniciar', ok: false, codigo, motivo: message }));
       return Response.json({ error: 'temporarily_unavailable' }, { status: 503 });
     }
     return mcp.fetch(request, { authInfo });
