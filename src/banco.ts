@@ -11,6 +11,8 @@ const Ambiente = z.object({
   MCP_PG_TIMEOUT_MS: inteiro(5_000, 60_000),
   MCP_PG_MAX_LINHAS: inteiro(100, 1_000),
   MCP_PG_MAX_BYTES: inteiro(100_000, 1_000_000),
+  // Separados por ";" porque a assinatura de uma função tem vírgula.
+  MCP_PG_ACEITAR: z.string().default('').transform((lista) => lista.split(';').map((nome) => nome.trim()).filter(Boolean)),
 });
 
 export interface Config {
@@ -18,6 +20,8 @@ export interface Config {
   timeoutMs: number;
   maxLinhas: number;
   maxBytes: number;
+  /** Atalhos que a pessoa expôs de propósito, pelo nome que listarAtalhos() mostra. */
+  aceitos: string[];
 }
 
 export function lerConfig(env: NodeJS.ProcessEnv): Config {
@@ -27,7 +31,7 @@ export function lerConfig(env: NodeJS.ProcessEnv): Config {
     throw new Error(`Configuração inválida: ${lido.error.issues.map((i) => i.path.join('.')).join(', ')}`);
   }
   const e = lido.data;
-  return { url: e.DATABASE_URL, timeoutMs: e.MCP_PG_TIMEOUT_MS, maxLinhas: e.MCP_PG_MAX_LINHAS, maxBytes: e.MCP_PG_MAX_BYTES };
+  return { url: e.DATABASE_URL, timeoutMs: e.MCP_PG_TIMEOUT_MS, maxLinhas: e.MCP_PG_MAX_LINHAS, maxBytes: e.MCP_PG_MAX_BYTES, aceitos: e.MCP_PG_ACEITAR };
 }
 
 export interface Resultado {
